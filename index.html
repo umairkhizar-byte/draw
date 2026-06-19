@@ -1,0 +1,494 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+<title>Tee Sheet Shuffle</title>
+<meta name="theme-color" content="#1B3A2B" />
+<link rel="manifest" href="manifest.json" />
+<link rel="icon" href="icon-192.png" />
+<link rel="apple-touch-icon" href="icon-192.png" />
+<style>
+  * { box-sizing: border-box; }
+  html, body {
+    margin: 0; padding: 0;
+    background: #1B3A2B;
+    color: #F4F1E8;
+    font-family: Georgia, 'Iowan Old Style', serif;
+  }
+  body {
+    background-image: repeating-linear-gradient(135deg, rgba(255,255,255,0.02) 0px, rgba(255,255,255,0.02) 2px, transparent 2px, transparent 14px);
+  }
+  #app { max-width: 480px; margin: 0 auto; padding: 20px 16px 60px; }
+
+  header { display: flex; align-items: center; gap: 14px; margin-bottom: 24px; padding-bottom: 16px; border-bottom: 1px solid rgba(244,241,232,0.18); }
+  .flag-wrap { position: relative; width: 28px; height: 40px; flex-shrink: 0; }
+  .flag-pole { position: absolute; left: 13px; top: 0; width: 2px; height: 40px; background: #C9A227; }
+  .flag { position: absolute; top: 2px; left: 15px; width: 16px; height: 11px; background: #C9402B; transform-origin: left center; clip-path: polygon(0 0, 100% 50%, 0 100%); animation: flagWave 2.4s ease-in-out infinite; }
+  @keyframes flagWave { 0%, 100% { transform: skewX(0deg); } 50% { transform: skewX(-6deg); } }
+  h1 { margin: 0; font-size: 24px; letter-spacing: 0.5px; }
+  .subtitle { margin: 2px 0 0; font-size: 13px; color: #B7C9B4; font-style: italic; }
+
+  .card { background: rgba(244,241,232,0.04); border: 1px solid rgba(244,241,232,0.14); border-radius: 10px; padding: 16px; margin-bottom: 16px; }
+  .card-label { font-size: 11px; text-transform: uppercase; letter-spacing: 1.5px; color: #C9A227; margin-bottom: 10px; font-weight: 700; }
+
+  .row { display: flex; gap: 8px; }
+  input[type=text], input[type=number], textarea {
+    background: rgba(0,0,0,0.2); border: 1px solid rgba(244,241,232,0.25); border-radius: 6px;
+    padding: 10px 12px; color: #F4F1E8; font-size: 15px; font-family: inherit; width: 100%;
+  }
+  input:focus, button:focus-visible, textarea:focus { outline: 2px solid #C9A227; outline-offset: 2px; }
+  .icon-btn { background: #2F5A3F; border: 1px solid #C9A227; border-radius: 6px; width: 40px; flex-shrink: 0; display: flex; align-items: center; justify-content: center; cursor: pointer; color: #F4F1E8; font-size: 18px; }
+
+  #playerList { list-style: none; margin: 12px 0 0; padding: 0; }
+  #playerList li { display: flex; justify-content: space-between; align-items: center; padding: 8px 4px; border-bottom: 1px dashed rgba(244,241,232,0.15); font-size: 15px; }
+  #playerList button { background: none; border: none; cursor: pointer; padding: 4px; color: #8A7B5C; font-size: 14px; }
+  .empty { font-size: 13px; color: #8FA08C; font-style: italic; margin: 8px 0 0; }
+
+  .roster-row { display: flex; gap: 8px; margin-top: 14px; flex-wrap: wrap; }
+  .ghost-btn { display: flex; align-items: center; gap: 6px; background: transparent; border: 1px solid rgba(244,241,232,0.3); color: #F4F1E8; border-radius: 6px; padding: 7px 10px; font-size: 12px; cursor: pointer; font-family: inherit; }
+  .ghost-btn:disabled { opacity: 0.4; cursor: default; }
+  .ghost-btn-danger { display: flex; align-items: center; gap: 6px; background: transparent; border: 1px solid rgba(201,64,43,0.5); color: #E8A99B; border-radius: 6px; padding: 7px 10px; font-size: 12px; cursor: pointer; font-family: inherit; }
+  .ghost-btn-danger:disabled { opacity: 0.4; cursor: default; }
+
+  .helper-text { font-size: 12px; color: #B7C9B4; font-style: italic; margin: 0 0 10px; }
+  textarea { resize: vertical; margin-bottom: 8px; }
+  .btn-secondary { width: 100%; background: #2F5A3F; border: 1px solid #C9A227; border-radius: 6px; color: #F4F1E8; font-size: 13px; font-weight: 700; padding: 9px 0; cursor: pointer; font-family: inherit; }
+
+  .mode-row { display: flex; gap: 8px; margin-bottom: 14px; }
+  .mode-btn { flex: 1; background: transparent; border: 1px solid rgba(244,241,232,0.3); color: #F4F1E8; border-radius: 6px; padding: 9px 0; font-size: 13px; cursor: pointer; font-family: inherit; }
+  .mode-btn.active { background: #2F5A3F; border-color: #C9A227; font-weight: 700; }
+
+  .size-row { display: flex; gap: 8px; align-items: center; margin-bottom: 14px; flex-wrap: wrap; }
+  .size-btn { width: 38px; height: 38px; border-radius: 50%; border: 1px solid rgba(244,241,232,0.3); background: transparent; color: #F4F1E8; font-size: 15px; cursor: pointer; font-family: inherit; }
+  .size-btn.active { background: #C9A227; border-color: #C9A227; color: #1B3A2B; font-weight: 700; }
+  .size-input { width: 50px; height: 38px; text-align: center; }
+
+  .chip-row { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 12px; }
+  .chip { display: flex; align-items: center; gap: 6px; background: #F4F1E8; color: #1B3A2B; border-radius: 14px; padding: 5px 8px 5px 12px; font-size: 12px; font-weight: 600; }
+  .chip button { background: rgba(0,0,0,0.08); border: none; border-radius: 50%; width: 16px; height: 16px; display: flex; align-items: center; justify-content: center; cursor: pointer; font-size: 10px; }
+  .flight-summary { display: flex; justify-content: space-between; align-items: center; margin-top: 12px; font-size: 12px; color: #B7C9B4; flex-wrap: wrap; gap: 8px; }
+
+  .draw-btn { width: 100%; display: flex; align-items: center; justify-content: center; gap: 8px; background: #C9402B; border: none; border-radius: 8px; color: #F4F1E8; font-size: 16px; font-weight: 700; padding: 13px 0; cursor: pointer; letter-spacing: 0.5px; font-family: inherit; }
+  .draw-btn:disabled { opacity: 0.5; cursor: default; }
+
+  #results { display: flex; flex-direction: column; gap: 12px; }
+  .group-card { background: #F4F1E8; color: #1B3A2B; border-radius: 8px; padding: 14px 16px; box-shadow: 0 4px 10px rgba(0,0,0,0.25); transform: rotate(-0.4deg); opacity: 0; animation: deal 0.45s ease-out forwards; }
+  @keyframes deal { 0% { transform: translateY(-12px) rotate(-1.5deg); opacity: 0; } 100% { transform: translateY(0) rotate(0deg); opacity: 1; } }
+  @media (prefers-reduced-motion: reduce) { .group-card { animation: none !important; opacity: 1; } }
+  .tee-badge { font-size: 11px; font-weight: 700; letter-spacing: 1.5px; color: #C9402B; margin-bottom: 8px; }
+  .group-card ol { margin: 0; padding-left: 20px; font-size: 15px; line-height: 1.7; }
+
+  #toast { position: fixed; bottom: 24px; left: 50%; transform: translateX(-50%); background: #0E2418; color: #F4F1E8; padding: 10px 18px; border-radius: 20px; font-size: 13px; border: 1px solid #C9A227; box-shadow: 0 4px 12px rgba(0,0,0,0.4); opacity: 0; pointer-events: none; transition: opacity 0.25s; }
+  #toast.show { opacity: 1; }
+</style>
+</head>
+<body>
+<div id="app">
+  <header>
+    <div class="flag-wrap">
+      <div class="flag-pole"></div>
+      <div class="flag"></div>
+    </div>
+    <div>
+      <h1>Tee Sheet Shuffle</h1>
+      <p class="subtitle">Random group draws, no favorites.</p>
+    </div>
+  </header>
+
+  <section class="card">
+    <div class="card-label" id="playerCount">Players (0)</div>
+    <div class="row">
+      <input type="text" id="nameInput" placeholder="Add a golfer's name" />
+      <button class="icon-btn" id="addPlayerBtn" aria-label="Add player">+</button>
+    </div>
+    <ul id="playerList"></ul>
+    <p class="empty" id="emptyMsg">No one on the sheet yet. Add names above, or load a saved roster.</p>
+
+    <div class="roster-row">
+      <button class="ghost-btn" id="saveRosterBtn">Save as roster</button>
+      <button class="ghost-btn" id="loadRosterBtn">Load roster (0)</button>
+      <button class="ghost-btn-danger" id="clearBtn">Clear</button>
+    </div>
+    <div class="roster-row">
+      <button class="ghost-btn" id="copyBtn">Copy list as text</button>
+      <button class="ghost-btn" id="toggleImportBtn">Paste list as text</button>
+    </div>
+
+    <div id="importBox" style="display:none; margin-top:10px;">
+      <p class="helper-text">One name per line (or comma-separated).</p>
+      <textarea id="importText" rows="5" placeholder="Jordan&#10;Sam&#10;Alex&#10;..."></textarea>
+      <button class="btn-secondary" id="importBtn">Add names from text</button>
+    </div>
+  </section>
+
+  <section class="card">
+    <div class="card-label">Flights</div>
+    <div class="mode-row">
+      <button class="mode-btn active" id="modeAutoBtn">Auto-balance</button>
+      <button class="mode-btn" id="modeCustomBtn">Set my own</button>
+    </div>
+
+    <div id="autoPanel">
+      <div class="size-row">
+        <button class="size-btn" data-size="2">2</button>
+        <button class="size-btn active" data-size="4">4</button>
+        <button class="size-btn" data-size="3">3</button>
+        <button class="size-btn" data-size="5">5</button>
+        <input type="number" id="groupSizeInput" class="size-input" min="2" value="4" aria-label="Custom group size" />
+      </div>
+    </div>
+
+    <div id="customPanel" style="display:none;">
+      <p class="helper-text">Build your own flights, e.g. four flights of 4 plus two flights of 3.</p>
+      <div class="row">
+        <input type="number" id="customSizeInput" min="1" value="4" style="width:80px; flex:none;" aria-label="Players in this flight" />
+        <button class="icon-btn" id="addFlightBtn" aria-label="Add flight">+</button>
+      </div>
+      <div class="chip-row" id="chipRow"></div>
+      <div class="flight-summary" id="flightSummary"></div>
+    </div>
+
+    <button class="draw-btn" id="drawBtn" style="margin-top:14px;">Draw groups</button>
+  </section>
+
+  <section id="results"></section>
+</div>
+
+<div id="toast"></div>
+
+<script>
+(function () {
+  "use strict";
+  var STORAGE_KEY = "teeSheetShuffle.roster";
+
+  var state = {
+    roster: [],
+    players: [],
+    mode: "auto",
+    groupSize: 4,
+    customSizes: []
+  };
+
+  function loadRoster() {
+    try {
+      var raw = localStorage.getItem(STORAGE_KEY);
+      return raw ? JSON.parse(raw) : [];
+    } catch (e) { return []; }
+  }
+
+  function saveRosterToStorage(list) {
+    localStorage.setItem(STORAGE_KEY, JSON.stringify(list));
+  }
+
+  function shuffle(arr) {
+    var a = arr.slice();
+    for (var i = a.length - 1; i > 0; i--) {
+      var j = Math.floor(Math.random() * (i + 1));
+      var tmp = a[i]; a[i] = a[j]; a[j] = tmp;
+    }
+    return a;
+  }
+
+  function makeGroups(players, size) {
+    var shuffled = shuffle(players);
+    var n = shuffled.length;
+    var numGroups = Math.round(n / size);
+    if (numGroups < 1) numGroups = 1;
+    var base = Math.floor(n / numGroups);
+    var extra = n - base * numGroups;
+    var sizes = [];
+    for (var i = 0; i < numGroups; i++) sizes.push(base + (i < extra ? 1 : 0));
+    return sliceBySizes(shuffled, sizes);
+  }
+
+  function makeGroupsFromSizes(players, sizes) {
+    var shuffled = shuffle(players);
+    return sliceBySizes(shuffled, sizes);
+  }
+
+  function sliceBySizes(shuffled, sizes) {
+    var groups = [];
+    var idx = 0;
+    for (var i = 0; i < sizes.length; i++) {
+      groups.push(shuffled.slice(idx, idx + sizes[i]));
+      idx += sizes[i];
+    }
+    return groups;
+  }
+
+  var toastTimer = null;
+  function flashToast(msg) {
+    var t = document.getElementById("toast");
+    t.textContent = msg;
+    t.classList.add("show");
+    clearTimeout(toastTimer);
+    toastTimer = setTimeout(function () { t.classList.remove("show"); }, 1800);
+  }
+
+  function el(id) { return document.getElementById(id); }
+
+  function renderPlayers() {
+    el("playerCount").textContent = "Players (" + state.players.length + ")";
+    var list = el("playerList");
+    list.innerHTML = "";
+    if (state.players.length === 0) {
+      el("emptyMsg").style.display = "block";
+    } else {
+      el("emptyMsg").style.display = "none";
+      state.players.forEach(function (name) {
+        var li = document.createElement("li");
+        var span = document.createElement("span");
+        span.textContent = name;
+        var btn = document.createElement("button");
+        btn.textContent = "\u2715";
+        btn.setAttribute("aria-label", "Remove " + name);
+        btn.onclick = function () {
+          state.players = state.players.filter(function (p) { return p !== name; });
+          renderPlayers();
+          clearResults();
+        };
+        li.appendChild(span);
+        li.appendChild(btn);
+        list.appendChild(li);
+      });
+    }
+    el("loadRosterBtn").textContent = "Load roster (" + state.roster.length + ")";
+  }
+
+  function clearResults() {
+    el("results").innerHTML = "";
+  }
+
+  function addPlayer() {
+    var input = el("nameInput");
+    var name = input.value.trim();
+    if (!name) return;
+    var exists = state.players.some(function (p) { return p.toLowerCase() === name.toLowerCase(); });
+    if (exists) {
+      flashToast(name + " is already on the sheet");
+      input.value = "";
+      return;
+    }
+    state.players.push(name);
+    input.value = "";
+    input.focus();
+    renderPlayers();
+    clearResults();
+  }
+
+  el("addPlayerBtn").onclick = addPlayer;
+  el("nameInput").addEventListener("keydown", function (e) {
+    if (e.key === "Enter") addPlayer();
+  });
+
+  el("saveRosterBtn").onclick = function () {
+    if (state.players.length === 0) { flashToast("No players to save"); return; }
+    state.roster = state.players.slice();
+    saveRosterToStorage(state.roster);
+    renderPlayers();
+    flashToast("Roster saved");
+  };
+
+  el("loadRosterBtn").onclick = function () {
+    if (state.roster.length === 0) { flashToast("No saved roster yet"); return; }
+    state.players = state.roster.slice();
+    renderPlayers();
+    clearResults();
+    flashToast("Roster loaded");
+  };
+
+  el("clearBtn").onclick = function () {
+    state.players = [];
+    renderPlayers();
+    clearResults();
+  };
+
+  el("copyBtn").onclick = function () {
+    if (state.players.length === 0) { flashToast("No players to copy"); return; }
+    var text = state.players.join("\n");
+    if (navigator.clipboard && navigator.clipboard.writeText) {
+      navigator.clipboard.writeText(text).then(function () {
+        flashToast("Copied to clipboard");
+      }).catch(function () {
+        flashToast("Couldn't copy \u2014 select manually");
+        el("importBox").style.display = "block";
+        el("importText").value = text;
+      });
+    } else {
+      el("importBox").style.display = "block";
+      el("importText").value = text;
+      flashToast("Select and copy the text below");
+    }
+  };
+
+  el("toggleImportBtn").onclick = function () {
+    var box = el("importBox");
+    box.style.display = box.style.display === "none" ? "block" : "none";
+  };
+
+  el("importBtn").onclick = function () {
+    var raw = el("importText").value;
+    var names = raw.split(/[\n,]/).map(function (n) { return n.trim(); }).filter(Boolean);
+    if (names.length === 0) { flashToast("No names found to import"); return; }
+    var added = 0;
+    names.forEach(function (name) {
+      var exists = state.players.some(function (p) { return p.toLowerCase() === name.toLowerCase(); });
+      if (!exists) { state.players.push(name); added++; }
+    });
+    el("importText").value = "";
+    el("importBox").style.display = "none";
+    renderPlayers();
+    clearResults();
+    flashToast("Added " + added + " player" + (added !== 1 ? "s" : ""));
+  };
+
+  el("modeAutoBtn").onclick = function () {
+    state.mode = "auto";
+    el("modeAutoBtn").classList.add("active");
+    el("modeCustomBtn").classList.remove("active");
+    el("autoPanel").style.display = "block";
+    el("customPanel").style.display = "none";
+    clearResults();
+  };
+
+  el("modeCustomBtn").onclick = function () {
+    state.mode = "custom";
+    el("modeCustomBtn").classList.add("active");
+    el("modeAutoBtn").classList.remove("active");
+    el("customPanel").style.display = "block";
+    el("autoPanel").style.display = "none";
+    clearResults();
+  };
+
+  Array.prototype.forEach.call(document.querySelectorAll(".size-btn"), function (btn) {
+    btn.onclick = function () {
+      state.groupSize = Number(btn.getAttribute("data-size"));
+      el("groupSizeInput").value = state.groupSize;
+      Array.prototype.forEach.call(document.querySelectorAll(".size-btn"), function (b) { b.classList.remove("active"); });
+      btn.classList.add("active");
+      clearResults();
+    };
+  });
+
+  el("groupSizeInput").addEventListener("input", function () {
+    var v = Math.max(2, Number(el("groupSizeInput").value) || 2);
+    state.groupSize = v;
+    Array.prototype.forEach.call(document.querySelectorAll(".size-btn"), function (b) { b.classList.remove("active"); });
+    clearResults();
+  });
+
+  function renderChips() {
+    var row = el("chipRow");
+    row.innerHTML = "";
+    state.customSizes.forEach(function (size, i) {
+      var chip = document.createElement("div");
+      chip.className = "chip";
+      var span = document.createElement("span");
+      span.textContent = "Flight " + (i + 1) + " \u00b7 " + size;
+      var btn = document.createElement("button");
+      btn.textContent = "\u2715";
+      btn.setAttribute("aria-label", "Remove flight " + (i + 1));
+      btn.onclick = function () {
+        state.customSizes.splice(i, 1);
+        renderChips();
+        clearResults();
+      };
+      chip.appendChild(span);
+      chip.appendChild(btn);
+      row.appendChild(chip);
+    });
+
+    var summary = el("flightSummary");
+    summary.innerHTML = "";
+    if (state.customSizes.length > 0) {
+      var total = state.customSizes.reduce(function (a, b) { return a + b; }, 0);
+      var span = document.createElement("span");
+      span.textContent = state.customSizes.length + " flight" + (state.customSizes.length !== 1 ? "s" : "") +
+        ", " + total + " players assigned" + (state.players.length ? " of " + state.players.length : "");
+      var resetBtn = document.createElement("button");
+      resetBtn.className = "ghost-btn-danger";
+      resetBtn.textContent = "Reset";
+      resetBtn.onclick = function () {
+        state.customSizes = [];
+        renderChips();
+        clearResults();
+      };
+      summary.appendChild(span);
+      summary.appendChild(resetBtn);
+    }
+  }
+
+  el("addFlightBtn").onclick = function () {
+    var n = Math.max(1, Number(el("customSizeInput").value) || 1);
+    state.customSizes.push(n);
+    renderChips();
+    clearResults();
+  };
+
+  function renderGroups(groups) {
+    var results = el("results");
+    results.innerHTML = "";
+    groups.forEach(function (g, i) {
+      var card = document.createElement("div");
+      card.className = "group-card";
+      card.style.animationDelay = (i * 0.08) + "s";
+      var badge = document.createElement("div");
+      badge.className = "tee-badge";
+      badge.textContent = "TEE " + String(i + 1).padStart(2, "0");
+      var ol = document.createElement("ol");
+      g.forEach(function (name) {
+        var li = document.createElement("li");
+        li.textContent = name;
+        ol.appendChild(li);
+      });
+      card.appendChild(badge);
+      card.appendChild(ol);
+      results.appendChild(card);
+    });
+  }
+
+  el("drawBtn").onclick = function () {
+    if (state.players.length < 2) { flashToast("Add at least 2 players"); return; }
+
+    if (state.mode === "custom") {
+      if (state.customSizes.length === 0) { flashToast("Add at least one flight size"); return; }
+      var total = state.customSizes.reduce(function (a, b) { return a + b; }, 0);
+      if (total !== state.players.length) {
+        flashToast("Flights total " + total + ", but you have " + state.players.length + " players");
+        return;
+      }
+      el("drawBtn").disabled = true;
+      el("drawBtn").textContent = "Drawing...";
+      setTimeout(function () {
+        renderGroups(makeGroupsFromSizes(state.players, state.customSizes));
+        el("drawBtn").disabled = false;
+        el("drawBtn").textContent = "Draw groups";
+      }, 650);
+      return;
+    }
+
+    el("drawBtn").disabled = true;
+    el("drawBtn").textContent = "Drawing...";
+    setTimeout(function () {
+      renderGroups(makeGroups(state.players, state.groupSize));
+      el("drawBtn").disabled = false;
+      el("drawBtn").textContent = "Draw groups";
+    }, 650);
+  };
+
+  // init
+  state.roster = loadRoster();
+  state.players = state.roster.slice();
+  renderPlayers();
+  renderChips();
+
+  if ("serviceWorker" in navigator) {
+    window.addEventListener("load", function () {
+      navigator.serviceWorker.register("sw.js").catch(function () {});
+    });
+  }
+})();
+</script>
+</body>
+</html>
