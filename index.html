@@ -64,7 +64,7 @@ textarea { resize: vertical; margin-bottom: 8px; }
 .draw-btn:disabled { opacity: 0.5; cursor: default; }
 #results { display: flex; flex-direction: column; gap: 12px; }
 .draw-header { text-align: center; padding: 4px 8px 10px; }
-.draw-header .match-name { font-size: 20px; font-weight: 700; letter-spacing: 0.3px; color: #F4F1E8; }
+.draw-header .match-name { font-size: 20px; font-weight: 800; letter-spacing: 0.6px; color: #F4F1E8; text-transform: uppercase; }
 .draw-header .match-date { font-size: 13px; color: #C9A227; font-style: italic; margin-top: 4px; letter-spacing: 0.5px; }
 .group-card { background: #F4F1E8; color: #1B3A2B; border-radius: 8px; padding: 14px 16px; box-shadow: 0 4px 10px rgba(0,0,0,0.25); transform: rotate(-0.4deg); opacity: 0; animation: deal 0.45s ease-out forwards; }
 @keyframes deal { 0% { transform: translateY(-12px) rotate(-1.5deg); opacity: 0; } 100% { transform: translateY(0) rotate(0deg); opacity: 1; } }
@@ -145,7 +145,6 @@ textarea { resize: vertical; margin-bottom: 8px; }
 <section id="results"></section>
 </div>
 <div id="toast"></div>
-<script src="https://cdnjs.cloudflare.com/ajax/libs/html2canvas/1.4.1/html2canvas.min.js"></script>
 <script>
 (function () {
 "use strict";
@@ -428,27 +427,124 @@ function sanitizeForFilename(text) {
   return text.toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/(^-+|-+$)/g, "");
 }
 
-function downloadResultsAsImage() {
-  if (typeof html2canvas === "undefined") {
-    flashToast("Download tool didn't load \u2014 check your connection");
-    return;
+function drawRoundedRect(ctx, x, y, w, h, r) {
+  ctx.beginPath();
+  ctx.moveTo(x + r, y);
+  ctx.arcTo(x + w, y, x + w, y + h, r);
+  ctx.arcTo(x + w, y + h, x, y + h, r);
+  ctx.arcTo(x, y + h, x, y, r);
+  ctx.arcTo(x, y, x + w, y, r);
+  ctx.closePath();
+}
+
+function fitFontSize(ctx, text, maxWidth, maxSize, minSize, weight, styleSuffix) {
+  var size = maxSize;
+  styleSuffix = styleSuffix || "Georgia, 'Iowan Old Style', serif";
+  while (size > minSize) {
+    ctx.font = weight + " " + size + "px " + styleSuffix;
+    if (ctx.measureText(text).width <= maxWidth) break;
+    size -= 2;
   }
-  var target = el("results");
+  return size;
+}
+
+function generateAndDownloadImage(matchName, dateStr, groups) {
   var btn = el("downloadImgBtn");
   if (btn) { btn.disabled = true; btn.textContent = "Preparing image..."; }
-  html2canvas(target, { backgroundColor: "#1B3A2B", scale: 2 }).then(function (canvas) {
+
+  try {
+    var CANVAS_WIDTH = 900;
+    var PADDING = 50;
+    var CARD_PADDING = 30;
+    var LINE_HEIGHT = 42;
+    var BADGE_BLOCK = 44;
+    var CARD_GAP = 22;
+    var CARD_RADIUS = 14;
+    var cardWidth = CANVAS_WIDTH - PADDING * 2;
+
+    var measureCanvas = document.createElement("canvas");
+    var mctx = measureCanvas.getContext("2d");
+
+    var cardHeights = groups.map(function (g) {
+      return BADGE_BLOCK + g.length * LINE_HEIGHT + CARD_PADDING * 2;
+    });
+
+    var headerHeight = 0;
+    if (matchName) headerHeight += 56;
+    headerHeight += 40;
+    headerHeight += 26;
+
+    var totalHeight = PADDING + headerHeight +
+      cardHeights.reduce(function (a, b) { return a + b; }, 0) +
+      CARD_GAP * Math.max(0, groups.length - 1) + PADDING;
+
+    var canvas = document.createElement("canvas");
+    canvas.width = CANVAS_WIDTH;
+    canvas.height = Math.max(totalHeight, 300);
+    var ctx = canvas.getContext("2d");
+
+    ctx.fillStyle = "#1B3A2B";
+    ctx.fillRect(0, 0, canvas.width, canvas.height);
+
+    var y = PADDING;
+    ctx.textAlign = "center";
+
+    if (matchName) {
+      var upperName = matchName.toUpperCase();
+      var nameSize = fitFontSize(mctx, upperName, cardWidth, 40, 22, "800");
+      ctx.font = "800 " + nameSize + "px Georgia, 'Iowan Old Style', serif";
+      ctx.fillStyle = "#F4F1E8";
+      ctx.fillText(upperName, CANVAS_WIDTH / 2, y + nameSize);
+      y += 56;
+    }
+
+    ctx.font = "italic 24px Georgia, 'Iowan Old Style', serif";
+    ctx.fillStyle = "#C9A227";
+    ctx.fillText(dateStr, CANVAS_WIDTH / 2, y + 24);
+    y += 40 + 26;
+
+    ctx.textAlign = "left";
+
+    groups.forEach(function (g, i) {
+      var cardHeight = cardHeights[i];
+
+      ctx.save();
+      ctx.shadowColor = "rgba(0,0,0,0.28)";
+      ctx.shadowBlur = 16;
+      ctx.shadowOffsetY = 6;
+      ctx.fillStyle = "#F4F1E8";
+      drawRoundedRect(ctx, PADDING, y, cardWidth, cardHeight, CARD_RADIUS);
+      ctx.fill();
+      ctx.restore();
+
+      ctx.font = "800 20px Georgia, 'Iowan Old Style', serif";
+      ctx.fillStyle = "#C9402B";
+      ctx.fillText("FLIGHT " + (i + 1), PADDING + CARD_PADDING, y + CARD_PADDING + 16);
+
+      var listStartY = y + CARD_PADDING + BADGE_BLOCK;
+      g.forEach(function (name, idx) {
+        var lineText = (idx + 1) + ". " + name;
+        var lineSize = fitFontSize(mctx, lineText, cardWidth - CARD_PADDING * 2, 30, 18, "400");
+        ctx.font = lineSize + "px Georgia, 'Iowan Old Style', serif";
+        ctx.fillStyle = "#1B3A2B";
+        ctx.fillText(lineText, PADDING + CARD_PADDING, listStartY + idx * LINE_HEIGHT + 20);
+      });
+
+      y += cardHeight + CARD_GAP;
+    });
+
     var link = document.createElement("a");
-    var base = state.matchName ? sanitizeForFilename(state.matchName) : "tee-sheet-draw";
+    var base = matchName ? sanitizeForFilename(matchName) : "tee-sheet-draw";
     link.download = base + "-" + isoDateForFilename(new Date()) + ".png";
     link.href = canvas.toDataURL("image/png");
     document.body.appendChild(link);
     link.click();
     document.body.removeChild(link);
-    if (btn) { btn.disabled = false; btn.textContent = "Download as image"; }
-  }).catch(function () {
+  } catch (e) {
     flashToast("Couldn't create the image");
-    if (btn) { btn.disabled = false; btn.textContent = "Download as image"; }
-  });
+  }
+
+  if (btn) { btn.disabled = false; btn.textContent = "Download as image"; }
 }
 
 function renderGroups(groups, matchName, dateStr) {
@@ -491,7 +587,9 @@ function renderGroups(groups, matchName, dateStr) {
   downloadBtn.className = "download-btn";
   downloadBtn.id = "downloadImgBtn";
   downloadBtn.textContent = "Download as image";
-  downloadBtn.onclick = downloadResultsAsImage;
+  downloadBtn.onclick = function () {
+    generateAndDownloadImage(matchName, dateStr, groups);
+  };
   results.appendChild(downloadBtn);
 }
 
