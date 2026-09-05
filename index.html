@@ -635,6 +635,12 @@ if ("serviceWorker" in navigator) {
   window.addEventListener("load", function () {
     navigator.serviceWorker.register("sw.js").catch(function () {});
   });
+  navigator.serviceWorker.addEventListener("controllerchange", function () {
+    if (!window.__swReloaded) {
+      window.__swReloaded = true;
+      window.location.reload();
+    }
+  });
 }
 
 })();
