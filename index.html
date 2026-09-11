@@ -69,7 +69,11 @@ textarea { resize: vertical; margin-bottom: 8px; }
 .group-card { background: #F4F1E8; color: #1B3A2B; border-radius: 8px; padding: 14px 16px; box-shadow: 0 4px 10px rgba(0,0,0,0.25); transform: rotate(-0.4deg); opacity: 0; animation: deal 0.45s ease-out forwards; }
 @keyframes deal { 0% { transform: translateY(-12px) rotate(-1.5deg); opacity: 0; } 100% { transform: translateY(0) rotate(0deg); opacity: 1; } }
 @media (prefers-reduced-motion: reduce) { .group-card { animation: none !important; opacity: 1; } }
-.tee-badge { font-size: 11px; font-weight: 700; letter-spacing: 1.5px; color: #C9402B; margin-bottom: 8px; }
+.badge-row { display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 8px; margin-bottom: 12px; }
+.tee-badge { display: inline-block; font-size: 13px; font-weight: 800; letter-spacing: 1px; color: #C9402B; background: #F0B429; padding: 6px 12px; border-radius: 6px; }
+.tee-input-wrap { display: flex; align-items: center; gap: 6px; }
+.tee-input-label { font-size: 11px; color: #5c6b57; font-style: italic; }
+.group-card .tee-input { width: 64px; padding: 5px 7px; font-size: 13px; background: #fff; color: #1B3A2B; border: 1px solid rgba(27,58,43,0.3); border-radius: 5px; }
 .group-card ol { margin: 0; padding-left: 20px; font-size: 15px; line-height: 1.7; }
 .download-btn { width: 100%; display: flex; align-items: center; justify-content: center; gap: 8px; background: transparent; border: 1px solid #C9A227; border-radius: 8px; color: #F4F1E8; font-size: 14px; font-weight: 700; padding: 11px 0; cursor: pointer; font-family: inherit; margin-top: 4px; }
 .download-btn:disabled { opacity: 0.5; cursor: default; }
@@ -157,7 +161,8 @@ var state = {
   mode: "auto",
   groupSize: 4,
   customSizes: [],
-  matchName: ""
+  matchName: "",
+  teeNumbers: []
 };
 
 function loadRoster() {
@@ -448,7 +453,7 @@ function fitFontSize(ctx, text, maxWidth, maxSize, minSize, weight, styleSuffix)
   return size;
 }
 
-function generateAndDownloadImage(matchName, dateStr, groups) {
+function generateAndDownloadImage(matchName, dateStr, groups, teeNumbers) {
   var btn = el("downloadImgBtn");
   if (btn) { btn.disabled = true; btn.textContent = "Preparing image..."; }
 
@@ -457,7 +462,11 @@ function generateAndDownloadImage(matchName, dateStr, groups) {
     var PADDING = 50;
     var CARD_PADDING = 30;
     var LINE_HEIGHT = 42;
-    var BADGE_BLOCK = 44;
+    var BADGE_FONT_SIZE = 20;
+    var BADGE_PAD_X = 14;
+    var BADGE_PAD_Y = 9;
+    var BADGE_BOX_H = BADGE_FONT_SIZE + BADGE_PAD_Y * 2;
+    var BADGE_BLOCK = BADGE_BOX_H + 14;
     var CARD_GAP = 22;
     var CARD_RADIUS = 14;
     var cardWidth = CANVAS_WIDTH - PADDING * 2;
@@ -517,9 +526,21 @@ function generateAndDownloadImage(matchName, dateStr, groups) {
       ctx.fill();
       ctx.restore();
 
-      ctx.font = "800 20px Georgia, 'Iowan Old Style', serif";
+      var teeVal = teeNumbers && teeNumbers[i];
+      var badgeText = "FLIGHT " + (i + 1) + (teeVal ? " \u2014 TEE " + teeVal : "");
+      ctx.font = "800 " + BADGE_FONT_SIZE + "px Georgia, 'Iowan Old Style', serif";
+      mctx.font = ctx.font;
+      var badgeTextWidth = mctx.measureText(badgeText).width;
+      var badgeBoxW = badgeTextWidth + BADGE_PAD_X * 2;
+      var badgeX = PADDING + CARD_PADDING;
+      var badgeY = y + CARD_PADDING;
+      ctx.fillStyle = "#F0B429";
+      drawRoundedRect(ctx, badgeX, badgeY, badgeBoxW, BADGE_BOX_H, 6);
+      ctx.fill();
       ctx.fillStyle = "#C9402B";
-      ctx.fillText("FLIGHT " + (i + 1), PADDING + CARD_PADDING, y + CARD_PADDING + 16);
+      ctx.textBaseline = "middle";
+      ctx.fillText(badgeText, badgeX + BADGE_PAD_X, badgeY + BADGE_BOX_H / 2 + 1);
+      ctx.textBaseline = "alphabetic";
 
       var listStartY = y + CARD_PADDING + BADGE_BLOCK;
       g.forEach(function (name, idx) {
@@ -565,20 +586,54 @@ function renderGroups(groups, matchName, dateStr) {
   header.appendChild(dateEl);
   results.appendChild(header);
 
+  state.teeNumbers = [];
+
   groups.forEach(function (g, i) {
     var card = document.createElement("div");
     card.className = "group-card";
     card.style.animationDelay = (i * 0.08) + "s";
+
+    var badgeRow = document.createElement("div");
+    badgeRow.className = "badge-row";
+
     var badge = document.createElement("div");
     badge.className = "tee-badge";
     badge.textContent = "FLIGHT " + (i + 1);
+
+    var teeWrap = document.createElement("div");
+    teeWrap.className = "tee-input-wrap";
+    var teeLabel = document.createElement("span");
+    teeLabel.className = "tee-input-label";
+    teeLabel.textContent = "Tee #";
+    var teeInput = document.createElement("input");
+    teeInput.type = "number";
+    teeInput.min = "1";
+    teeInput.className = "tee-input";
+    teeInput.placeholder = "optional";
+    teeInput.setAttribute("aria-label", "Tee number for Flight " + (i + 1) + " (optional)");
+    teeInput.addEventListener("input", function () {
+      var val = teeInput.value.trim();
+      if (val) {
+        state.teeNumbers[i] = val;
+        badge.textContent = "FLIGHT " + (i + 1) + " \u2014 TEE " + val;
+      } else {
+        delete state.teeNumbers[i];
+        badge.textContent = "FLIGHT " + (i + 1);
+      }
+    });
+    teeWrap.appendChild(teeLabel);
+    teeWrap.appendChild(teeInput);
+
+    badgeRow.appendChild(badge);
+    badgeRow.appendChild(teeWrap);
+
     var ol = document.createElement("ol");
     g.forEach(function (name) {
       var li = document.createElement("li");
       li.textContent = name;
       ol.appendChild(li);
     });
-    card.appendChild(badge);
+    card.appendChild(badgeRow);
     card.appendChild(ol);
     results.appendChild(card);
   });
@@ -588,7 +643,7 @@ function renderGroups(groups, matchName, dateStr) {
   downloadBtn.id = "downloadImgBtn";
   downloadBtn.textContent = "Download as image";
   downloadBtn.onclick = function () {
-    generateAndDownloadImage(matchName, dateStr, groups);
+    generateAndDownloadImage(matchName, dateStr, groups, state.teeNumbers);
   };
   results.appendChild(downloadBtn);
 }
