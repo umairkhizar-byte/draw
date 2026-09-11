@@ -470,7 +470,7 @@ function generateAndDownloadImage(matchName, dateStr, groups, teeNumbers) {
     var BADGE_BLOCK = BADGE_ROW_H + 16;
     var CARD_GAP = 22;
     var CARD_RADIUS = 14;
-    var TEE_COL_WIDTH = 170;
+    var TEE_COL_WIDTH = 190;
     var DIVIDER_GAP = 24;
     var cardWidth = CANVAS_WIDTH - PADDING * 2;
 
@@ -594,14 +594,14 @@ function generateAndDownloadImage(matchName, dateStr, groups, teeNumbers) {
         ctx.lineTo(dividerX, y + cardHeight - CARD_PADDING);
         ctx.stroke();
 
-        var teeLabelSize = 24;
-        var teeNumberSize = fitFontSize(mctx, String(teeVal), TEE_COL_WIDTH - 20, 86, 44, "900");
-        var teeGap = 2;
+        var teeLabelSize = 30;
+        var teeNumberSize = fitFontSize(mctx, String(teeVal), TEE_COL_WIDTH - 20, 110, 60, "900");
+        var teeGap = 0;
         var teeBlockTop = y + CARD_PADDING;
 
         ctx.textAlign = "center";
         ctx.fillStyle = "#1B3A2B";
-        ctx.font = "800 " + teeLabelSize + "px Georgia, 'Iowan Old Style', serif";
+        ctx.font = "900 " + teeLabelSize + "px Georgia, 'Iowan Old Style', serif";
         ctx.fillText("TEE", teeColCenterX, teeBlockTop + teeLabelSize);
         ctx.font = "900 " + teeNumberSize + "px Georgia, 'Iowan Old Style', serif";
         ctx.fillText(String(teeVal), teeColCenterX, teeBlockTop + teeLabelSize + teeGap + teeNumberSize);
