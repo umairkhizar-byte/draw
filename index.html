@@ -71,12 +71,12 @@ textarea { resize: vertical; margin-bottom: 8px; }
 @media (prefers-reduced-motion: reduce) { .group-card { animation: none !important; opacity: 1; } }
 .badge-row { display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 10px; margin-bottom: 14px; }
 .badge-group { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
-.tee-badge { display: inline-block; font-size: 17px; font-weight: 900; letter-spacing: 0.5px; color: #C9402B; background: #F0B429; padding: 7px 14px; border-radius: 6px; }
-.tee-chip { display: none; font-size: 13px; font-weight: 800; letter-spacing: 0.5px; color: #F0B429; background: #1B3A2B; padding: 6px 12px; border-radius: 6px; }
+.tee-badge { display: inline-block; font-size: 17px; font-weight: 900; letter-spacing: 0.5px; color: #1B3A2B; background: #F0B429; padding: 7px 14px; border-radius: 6px; }
+.tee-chip { display: none; font-size: 15px; font-weight: 800; color: #1B3A2B; background: transparent; padding-left: 12px; border-left: 2px solid rgba(27,58,43,0.35); }
 .tee-input-wrap { display: flex; align-items: center; gap: 6px; }
 .tee-input-label { font-size: 11px; color: #5c6b57; font-style: italic; }
 .group-card .tee-input { width: 64px; padding: 5px 7px; font-size: 13px; background: #fff; color: #1B3A2B; border: 1px solid rgba(27,58,43,0.3); border-radius: 5px; }
-.group-card ol { margin: 0; padding-left: 22px; font-size: 17px; line-height: 1.85; }
+.group-card ol { margin: 0; padding-left: 22px; font-size: 17px; line-height: 1.85; color: #000000; }
 .download-btn { width: 100%; display: flex; align-items: center; justify-content: center; gap: 8px; background: transparent; border: 1px solid #C9A227; border-radius: 8px; color: #F4F1E8; font-size: 14px; font-weight: 700; padding: 11px 0; cursor: pointer; font-family: inherit; margin-top: 4px; }
 .download-btn:disabled { opacity: 0.5; cursor: default; }
 #toast { position: fixed; bottom: 24px; left: 50%; transform: translateX(-50%); background: #0E2418; color: #F4F1E8; padding: 10px 18px; border-radius: 20px; font-size: 13px; border: 1px solid #C9A227; box-shadow: 0 4px 12px rgba(0,0,0,0.4); opacity: 0; pointer-events: none; transition: opacity 0.25s; }
@@ -465,14 +465,13 @@ function generateAndDownloadImage(matchName, dateStr, groups, teeNumbers) {
     var CARD_PADDING = 30;
     var LINE_HEIGHT = 48;
     var FLIGHT_FONT_SIZE = 26;
-    var TEE_FONT_SIZE = 18;
     var BADGE_ROW_H = 46;
     var FLIGHT_PAD_X = 16;
-    var TEE_PAD_X = 12;
-    var BADGE_GAP = 10;
     var BADGE_BLOCK = BADGE_ROW_H + 16;
     var CARD_GAP = 22;
     var CARD_RADIUS = 14;
+    var TEE_COL_WIDTH = 170;
+    var DIVIDER_GAP = 24;
     var cardWidth = CANVAS_WIDTH - PADDING * 2;
 
     var measureCanvas = document.createElement("canvas");
@@ -511,9 +510,28 @@ function generateAndDownloadImage(matchName, dateStr, groups, teeNumbers) {
       y += 56;
     }
 
-    ctx.font = "italic 24px Georgia, 'Iowan Old Style', serif";
-    ctx.fillStyle = "#C9A227";
-    ctx.fillText(dateStr, CANVAS_WIDTH / 2, y + 24);
+    var dateFontSize = 26;
+    ctx.font = "italic 800 " + dateFontSize + "px Georgia, 'Iowan Old Style', serif";
+    mctx.font = ctx.font;
+    var dateTextWidth = mctx.measureText(dateStr).width;
+    var dateMidY = y + dateFontSize * 0.72;
+    ctx.textBaseline = "middle";
+    ctx.fillStyle = "#F0B429";
+    ctx.fillText(dateStr, CANVAS_WIDTH / 2, dateMidY);
+
+    var lineGap = 20;
+    var lineHalfSpan = (cardWidth - dateTextWidth) / 2 - lineGap;
+    if (lineHalfSpan > 10) {
+      ctx.strokeStyle = "#C9A227";
+      ctx.lineWidth = 2;
+      ctx.beginPath();
+      ctx.moveTo(PADDING, dateMidY);
+      ctx.lineTo(PADDING + lineHalfSpan, dateMidY);
+      ctx.moveTo(CANVAS_WIDTH - PADDING - lineHalfSpan, dateMidY);
+      ctx.lineTo(CANVAS_WIDTH - PADDING, dateMidY);
+      ctx.stroke();
+    }
+    ctx.textBaseline = "alphabetic";
     y += 40 + 26;
 
     ctx.textAlign = "left";
@@ -531,45 +549,65 @@ function generateAndDownloadImage(matchName, dateStr, groups, teeNumbers) {
       ctx.restore();
 
       var teeVal = teeNumbers && teeNumbers[i];
-      var flightText = "FLIGHT " + (i + 1);
 
+      var rightEdge = PADDING + cardWidth - CARD_PADDING;
+      var leftEdge = PADDING + CARD_PADDING;
+      var listRightBoundary = rightEdge;
+      var dividerX = null;
+      var teeColCenterX = null;
+
+      if (teeVal) {
+        teeColCenterX = rightEdge - TEE_COL_WIDTH / 2;
+        dividerX = rightEdge - TEE_COL_WIDTH - DIVIDER_GAP;
+        listRightBoundary = dividerX - DIVIDER_GAP;
+      }
+      var listAreaWidth = listRightBoundary - leftEdge;
+
+      var flightText = "FLIGHT " + (i + 1);
       ctx.font = "900 " + FLIGHT_FONT_SIZE + "px Georgia, 'Iowan Old Style', serif";
       mctx.font = ctx.font;
       var flightTextWidth = mctx.measureText(flightText).width;
       var flightBoxW = flightTextWidth + FLIGHT_PAD_X * 2;
-      var flightX = PADDING + CARD_PADDING;
       var badgeY = y + CARD_PADDING;
-
       ctx.fillStyle = "#F0B429";
-      drawRoundedRect(ctx, flightX, badgeY, flightBoxW, BADGE_ROW_H, 7);
+      drawRoundedRect(ctx, leftEdge, badgeY, flightBoxW, BADGE_ROW_H, 7);
       ctx.fill();
-      ctx.fillStyle = "#C9402B";
+      ctx.fillStyle = "#1B3A2B";
       ctx.textBaseline = "middle";
-      ctx.fillText(flightText, flightX + FLIGHT_PAD_X, badgeY + BADGE_ROW_H / 2 + 1);
-
-      if (teeVal) {
-        var teeText = "TEE " + teeVal;
-        ctx.font = "800 " + TEE_FONT_SIZE + "px Georgia, 'Iowan Old Style', serif";
-        mctx.font = ctx.font;
-        var teeTextWidth = mctx.measureText(teeText).width;
-        var teeBoxW = teeTextWidth + TEE_PAD_X * 2;
-        var teeX = flightX + flightBoxW + BADGE_GAP;
-        ctx.fillStyle = "#1B3A2B";
-        drawRoundedRect(ctx, teeX, badgeY, teeBoxW, BADGE_ROW_H, 7);
-        ctx.fill();
-        ctx.fillStyle = "#F0B429";
-        ctx.fillText(teeText, teeX + TEE_PAD_X, badgeY + BADGE_ROW_H / 2 + 1);
-      }
+      ctx.fillText(flightText, leftEdge + FLIGHT_PAD_X, badgeY + BADGE_ROW_H / 2 + 1);
       ctx.textBaseline = "alphabetic";
 
       var listStartY = y + CARD_PADDING + BADGE_BLOCK;
       g.forEach(function (name, idx) {
         var lineText = (idx + 1) + ". " + name;
-        var lineSize = fitFontSize(mctx, lineText, cardWidth - CARD_PADDING * 2, 34, 20, "400");
+        var lineSize = fitFontSize(mctx, lineText, listAreaWidth, 34, 20, "400");
         ctx.font = lineSize + "px Georgia, 'Iowan Old Style', serif";
-        ctx.fillStyle = "#1B3A2B";
-        ctx.fillText(lineText, PADDING + CARD_PADDING, listStartY + idx * LINE_HEIGHT + 22);
+        ctx.fillStyle = "#000000";
+        ctx.fillText(lineText, leftEdge, listStartY + idx * LINE_HEIGHT + 22);
       });
+
+      if (teeVal) {
+        ctx.strokeStyle = "rgba(27,58,43,0.5)";
+        ctx.lineWidth = 2;
+        ctx.beginPath();
+        ctx.moveTo(dividerX, y + CARD_PADDING);
+        ctx.lineTo(dividerX, y + cardHeight - CARD_PADDING);
+        ctx.stroke();
+
+        var teeLabelSize = 22;
+        var teeNumberSize = fitFontSize(mctx, String(teeVal), TEE_COL_WIDTH - 20, 78, 40, "900");
+        var teeGap = 10;
+        var blockHeight = teeLabelSize + teeGap + teeNumberSize;
+        var blockTop = y + (cardHeight - blockHeight) / 2;
+
+        ctx.textAlign = "center";
+        ctx.fillStyle = "#1B3A2B";
+        ctx.font = "800 " + teeLabelSize + "px Georgia, 'Iowan Old Style', serif";
+        ctx.fillText("TEE", teeColCenterX, blockTop + teeLabelSize);
+        ctx.font = "900 " + teeNumberSize + "px Georgia, 'Iowan Old Style', serif";
+        ctx.fillText(String(teeVal), teeColCenterX, blockTop + teeLabelSize + teeGap + teeNumberSize);
+        ctx.textAlign = "left";
+      }
 
       y += cardHeight + CARD_GAP;
     });
