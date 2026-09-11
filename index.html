@@ -597,7 +597,8 @@ function generateAndDownloadImage(matchName, dateStr, groups, teeNumbers) {
         var teeLabelSize = 30;
         var teeNumberSize = fitFontSize(mctx, String(teeVal), TEE_COL_WIDTH - 20, 110, 60, "900");
         var teeGap = 0;
-        var teeBlockTop = y + CARD_PADDING;
+        var teeBlockHeight = teeLabelSize + teeGap + teeNumberSize;
+        var teeBlockTop = y + (cardHeight - teeBlockHeight) / 2;
 
         ctx.textAlign = "center";
         ctx.fillStyle = "#1B3A2B";
