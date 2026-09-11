@@ -596,17 +596,21 @@ function generateAndDownloadImage(matchName, dateStr, groups, teeNumbers) {
 
         var teeLabelSize = 30;
         var teeNumberSize = fitFontSize(mctx, String(teeVal), TEE_COL_WIDTH - 20, 110, 60, "900");
-        var teeGap = 0;
+        var teeGap = 4;
         var teeBlockHeight = teeLabelSize + teeGap + teeNumberSize;
         var teeBlockTop = y + (cardHeight - teeBlockHeight) / 2;
+        var teeLabelCenterY = teeBlockTop + teeLabelSize / 2;
+        var teeNumberCenterY = teeBlockTop + teeLabelSize + teeGap + teeNumberSize / 2;
 
         ctx.textAlign = "center";
+        ctx.textBaseline = "middle";
         ctx.fillStyle = "#1B3A2B";
         ctx.font = "900 " + teeLabelSize + "px Georgia, 'Iowan Old Style', serif";
-        ctx.fillText("TEE", teeColCenterX, teeBlockTop + teeLabelSize);
+        ctx.fillText("TEE", teeColCenterX, teeLabelCenterY);
         ctx.font = "900 " + teeNumberSize + "px Georgia, 'Iowan Old Style', serif";
-        ctx.fillText(String(teeVal), teeColCenterX, teeBlockTop + teeLabelSize + teeGap + teeNumberSize);
+        ctx.fillText(String(teeVal), teeColCenterX, teeNumberCenterY);
         ctx.textAlign = "left";
+        ctx.textBaseline = "alphabetic";
       }
 
       y += cardHeight + CARD_GAP;
